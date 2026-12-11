@@ -1,9 +1,9 @@
 FROM php:8.3-apache
 
-# Extensões do PHP exigidas pelo Laravel + PostgreSQL
+# Extensões extras do PHP (mbstring, xml, fileinfo e tokenizer já vêm na imagem)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git unzip libpq-dev libzip-dev libonig-dev libxml2-dev \
-    && docker-php-ext-install pdo_pgsql pgsql mbstring zip bcmath xml \
+        git unzip libpq-dev libzip-dev \
+    && docker-php-ext-install pdo_pgsql pgsql zip bcmath \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
@@ -19,13 +19,13 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 COPY . .
 
-# Instala dependências (inclui Faker, usado pelo seeder)
-RUN composer config policy.advisories.block false \
-    && composer install --optimize-autoloader --no-interaction
+# Dependências (inclui Faker, usado pelo seeder). Scripts rodam no start.sh.
+RUN composer config policy.advisories.block false
+RUN composer install --optimize-autoloader --no-interaction --no-scripts
 
 COPY docker/start.sh /start.sh
 RUN sed -i 's/\r$//' /start.sh && chmod +x /start.sh \
-    && mkdir -p storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 10000
